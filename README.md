@@ -1,1 +1,5 @@
-# liberty-almaty.github.io
+# Liberty: ссылки клуба
+
+Неофициальная страница со ссылками компьютерного клуба Liberty в Алматы: https://liberty-almaty.github.io/
+
+Wi-Fi вписывается в `index.html`, в список `WIFI` внизу файла. После сохранения сайт обновится сам.
