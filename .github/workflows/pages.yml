@@ -1,0 +1,48 @@
+name: Publish site
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.d.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - id: hero
+        uses: actions/cache@v4
+        with:
+          path: hero.png
+          key: hero-${{ hashFiles('hero.py') }}
+      - run: npm pack @fontsource/golos-text @fontsource/unbounded && for f in fontsource-*.tgz; do mkdir -p "f/$f" && tar xzf "$f" -C "f/$f"; done
+      - if: steps.hero.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update -q && sudo apt-get install -yq libxi6 libxkbcommon0 libsm6 libgl1 libegl1 libxxf86vm1 libxfixes3 libxrender1
+          pip install -q bpy==5.3.1 fonttools brotli
+          curl -sSfL -o text.ttf https://github.com/google/fonts/raw/main/ofl/firasans/FiraSans-SemiBold.ttf
+          python -c "import glob;from fontTools.ttLib import TTFont;f=TTFont(glob.glob('f/*/package/files/unbounded-latin-800-normal.woff2')[0]);f.flavor=None;f.save('big.ttf')"
+          python hero.py 2200 80 "$PWD/hero.png" text.ttf big.ttf
+      - run: |
+          pip install -q pillow
+          python assets.py
+          mkdir -p dist/fonts
+          for s in cyrillic latin; do cp f/*/package/files/golos-text-$s-{400,600}-normal.woff2 f/*/package/files/unbounded-$s-800-normal.woff2 dist/fonts/; done
+          cp index.html 404.html robots.txt sitemap.xml dist/
+          test $(ls dist/fonts | wc -l) = 6
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+      - id: d
+        uses: actions/deploy-pages@v4
